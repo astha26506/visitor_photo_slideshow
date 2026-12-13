@@ -1,0 +1,17 @@
+{
+  "name": "assignment-1-visitor-photo-slideshow",
+  "version": "1.0.0",
+  "description": "Visitor Photo Slideshow with Node.js, Express, SQLite, and HTML/CSS/JS",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "multer": "^1.4.5-lts.1",
+    "sqlite3": "^5.1.7"
+  }
+}
