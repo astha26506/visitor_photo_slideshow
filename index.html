@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visitor Check-In — Photo Slideshow</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --success-bg: rgba(34, 197, 94, 0.14);
+      --success-border: #22c55e;
+      --success-text: #bbf7d0;
+      --error-bg: rgba(239, 68, 68, 0.14);
+      --error-border: #ef4444;
+      --error-text: #fecaca;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #172554 0%, var(--bg) 55%);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 560px;
+      background: rgba(17, 24, 39, 0.94);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    h1 { margin: 0 0 6px; font-size: 1.55rem; line-height: 1.2; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 0.95rem; line-height: 1.45; }
+
+    .slideshow-link {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .slideshow-link:hover { background: rgba(56, 189, 248, 0.22); }
+    .field { margin-top: 18px; }
+    label.field-label { display: block; font-weight: 600; margin-bottom: 8px; font-size: 0.95rem; }
+
+    input[type="text"],
+    input[type="file"] {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 1rem;
+    }
+
+    input[type="text"]:focus,
+    input[type="file"]:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+    .help-text { display: block; margin-top: 6px; color: var(--muted); font-size: 0.84rem; line-height: 1.35; }
+
+    .file-preview {
+      list-style: none;
+      padding: 0;
+      margin: 10px 0 0;
+      display: grid;
+      gap: 6px;
+      font-size: 0.88rem;
+    }
+
+    .file-preview li {
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .file-preview li.ok { border-color: rgba(34, 197, 94, 0.5); color: #86efac; }
+    .file-preview li.bad { border-color: rgba(239, 68, 68, 0.6); color: #fca5a5; }
+
+    .consent-box {
+      margin-top: 20px;
+      padding: 14px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .consent-label {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      cursor: pointer;
+      font-size: 0.94rem;
+      line-height: 1.45;
+      font-weight: 500;
+    }
+
+    .consent-label input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      flex-shrink: 0;
+      accent-color: var(--accent-dark);
+    }
+
+    button[type="submit"] {
+      margin-top: 22px;
+      width: 100%;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent-dark);
+      color: #ffffff;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    button[type="submit"]:hover:not(:disabled) { background: #0369a1; }
+    button[type="submit"]:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    .status { margin-top: 18px; padding: 13px 15px; border-radius: 10px; font-size: 0.94rem; line-height: 1.45; }
+    .status.hidden { display: none; }
+    .status.success { background: var(--success-bg); border: 1px solid var(--success-border); color: var(--success-text); }
+    .status.error { background: var(--error-bg); border: 1px solid var(--error-border); color: var(--error-text); }
+    .status.info { background: rgba(56, 189, 248, 0.14); border: 1px solid var(--accent); color: #bae6fd; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="header">
+      <div>
+        <h1>Visitor Photo Check-In</h1>
+        <p class="subtitle">Share photos on the public slideshow (5 seconds per photo).</p>
+      </div>
+      <a class="slideshow-link" href="/slideshow" target="_blank" rel="noopener">View Slideshow →</a>
+    </div>
+
+    <form id="visitorForm" enctype="multipart/form-data" novalidate>
+      <div class="field">
+        <label class="field-label" for="visitorName">Visitor Name</label>
+        <input id="visitorName" name="name" type="text" maxlength="100" placeholder="Enter your full name" autocomplete="name" required />
+        <span class="help-text">
+          Returning visitors using the same name automatically keep their previous consented photos in rotation.
+        </span>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="photoFiles">Photos (JPG, PNG, WebP — Max 5 MB each)</label>
+        <input id="photoFiles" name="photos" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple required />
+        <ul id="filePreview" class="file-preview" aria-live="polite"></ul>
+      </div>
+
+      <div class="consent-box">
+        <label class="consent-label" for="publicConsent">
+          <input id="publicConsent" name="consent" type="checkbox" required />
+          <span>
+            <strong>Public Display Consent:</strong> I explicitly consent to displaying my uploaded photos
+            on the public slideshow screen.
+          </span>
+        </label>
+      </div>
+
+      <button id="submitBtn" type="submit">Upload &amp; Add to Slideshow</button>
+    </form>
+
+    <div id="statusMessage" class="status hidden" role="status" aria-live="polite"></div>
+  </main>
+
+  <script>
+    const MAX_BYTES = 5 * 1024 * 1024;
+    const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp']);
+    const ALLOWED_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp']);
+
+    const form = document.getElementById('visitorForm');
+    const nameInput = document.getElementById('visitorName');
+    const fileInput = document.getElementById('photoFiles');
+    const consentInput = document.getElementById('publicConsent');
+    const filePreview = document.getElementById('filePreview');
+    const submitBtn = document.getElementById('submitBtn');
+    const statusMessage = document.getElementById('statusMessage');
+
+    function formatSize(bytes) {
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function getExtension(filename) {
+      const idx = String(filename || '').lastIndexOf('.');
+      return idx >= 0 ? filename.slice(idx).toLowerCase() : '';
+    }
+
+    function checkFile(file) {
+      const ext = getExtension(file.name);
+      const validType = ALLOWED_MIME_TYPES.has(file.type) || (!file.type && ALLOWED_EXTENSIONS.has(ext));
+      const validExt = ALLOWED_EXTENSIONS.has(ext) || ALLOWED_MIME_TYPES.has(file.type);
+
+      if (!validType || !validExt) {
+        return { ok: false, reason: 'Only JPG, PNG, and WebP files are allowed' };
+      }
+      if (file.size <= 0) {
+        return { ok: false, reason: 'File is empty (0 bytes)' };
+      }
+      if (file.size > MAX_BYTES) {
+        return { ok: false, reason: `Exceeds 5 MB limit (${formatSize(file.size)})` };
+      }
+      return { ok: true, reason: 'Ready' };
+    }
+
+    function setStatus(type, text) {
+      statusMessage.className = `status ${type}`;
+      statusMessage.textContent = text;
+    }
+
+    fileInput.addEventListener('change', () => {
+      filePreview.innerHTML = '';
+      const files = Array.from(fileInput.files || []);
+      for (const file of files) {
+        const result = checkFile(file);
+        const li = document.createElement('li');
+        li.className = result.ok ? 'ok' : 'bad';
+        li.textContent = `${file.name} (${formatSize(file.size)}) — ${result.reason}`;
+        filePreview.appendChild(li);
+      }
+    });
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+
+      const name = nameInput.value.trim();
+      const files = Array.from(fileInput.files || []);
+
+      if (!name) {
+        setStatus('error', 'Please enter your name before submitting.');
+        nameInput.focus();
+        return;
+      }
+
+      if (files.length === 0) {
+        setStatus('error', 'Please choose at least one JPG, PNG, or WebP photo.');
+        fileInput.focus();
+        return;
+      }
+
+      const invalidFiles = files
+        .map((file) => ({ file, check: checkFile(file) }))
+        .filter((item) => !item.check.ok);
+
+      if (invalidFiles.length > 0) {
+        const details = invalidFiles.map((item) => `"${item.file.name}": ${item.check.reason}`).join('; ');
+        setStatus('error', `Please fix invalid files before uploading — ${details}.`);
+        return;
+      }
+
+      if (!consentInput.checked) {
+        setStatus('error', 'Please check the public display consent box before uploading.');
+        consentInput.focus();
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('name', name);
+      formData.append('consent', 'true');
+      for (const file of files) {
+        formData.append('photos', file);
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Uploading...';
+      setStatus('info', 'Uploading and validating your photos...');
+
+      try {
+        const response = await fetch('/api/uploads', { method: 'POST', body: formData });
+        const data = await response.json();
+
+        if (!response.ok) {
+          setStatus('error', data.error || 'Upload was rejected by the server.');
+          return;
+        }
+
+        setStatus('success', data.message || 'Photos added to the slideshow!');
+        form.reset();
+        filePreview.innerHTML = '';
+      } catch {
+        setStatus('error', 'Network error while uploading photos. Please check your connection.');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Upload & Add to Slideshow';
+      }
+    });
+  </script>
+</body>
+</html>
